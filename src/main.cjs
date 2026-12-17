@@ -29,7 +29,7 @@ async function runHost({config=configuration()}={}) {
   function broadcast(){if(!permissions||closing)return;for(const request of allApprovals())icons.get(request.app.executable,true);for(const view of ['settings','approval'])transport.send({event:'snapshot',view,snapshot:snapshot(view)});}
   function show(view){if(!closing&&(view!=='approval'||hasPending())){broadcast();transport.send({event:'show',view});}}
   async function shutdown(fromService=false){
-    if(closing)return;closing=true;if(!fromService)permissions?.stop();denyPending();
+    if(closing)return;closing=true;denyPending();
     agentOverlay?.dispose();icons?.dispose();await icons?.flush();
     if(!fromService)await service?.close();
     for(const session of [...sessions.values()])await session.dispose();permissions?.dispose();
