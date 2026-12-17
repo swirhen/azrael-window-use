@@ -12,7 +12,7 @@ function nativeError(payload, method, uncorrelated = false, request = {}) {
   let code = 'unclassified', message;
   if (!uncorrelated) {
     if (nativeCode === 'operation-cancelled') { code = 'cancelled'; message = 'Window control stopped by the user'; }
-    else if (nativeCode === 'window-minimized') { code = 'window_minimized'; message = '선택한 창이 최소화되었습니다.'; }
+    else if (nativeCode === 'window-minimized') { code = 'window_minimized'; message = '選択したウィンドウは最小化されています。'; }
     else if (['unsupported-action', 'unsupported-key', 'unsupported-method', 'not-resizable', 'disabled-element', 'readonly-element'].includes(nativeCode)) { code = 'unsupported_action'; message = 'The selected window does not support this action'; }
     else if (nativeCode === 'resize-bounds') { code = 'invalid_request'; message = 'Requested window size exceeds app constraints or monitor work area'; }
     else if (['stale-observation', 'stale-target', 'stale-element', 'unknown-element', 'window-closed', 'capture-size-changed'].includes(nativeCode)) { code = 'state_changed'; message = 'The selected window state changed; select or observe it again'; }

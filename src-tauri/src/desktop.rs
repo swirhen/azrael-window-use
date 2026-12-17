@@ -21,8 +21,8 @@ pub struct Desktop {
 }
 
 const STOP_SHORTCUT: &str = "CommandOrControl+Alt+F12";
-const STOP_LABEL: &str = "중지 (Ctrl/Cmd+Alt+F12)";
-const STOP_UNAVAILABLE_LABEL: &str = "중지 (전역 단축키 사용 불가)";
+const STOP_LABEL: &str = "停止 (Ctrl/Cmd+Alt+F12)";
+const STOP_UNAVAILABLE_LABEL: &str = "停止 (グローバルショートカット利用不可)";
 
 fn refresh_tray_tooltip(app: &AppHandle) {
     let state = app.state::<Desktop>();
@@ -30,7 +30,7 @@ fn refresh_tray_tooltip(app: &AppHandle) {
     let tooltip = if state.stop_shortcut_available.load(Ordering::Acquire) {
         status
     } else {
-        format!("{status} · 전역 중지 단축키 사용 불가")
+        format!("{status} · グローバル停止ショートカット利用不可")
     };
     if let Some(tray) = app.tray_by_id("window-use") {
         let _ = tray.set_tooltip(Some(tooltip));
@@ -304,9 +304,9 @@ fn on_message(app: &AppHandle, message: Value) {
             {
                 let snapshot = &message["snapshot"];
                 let tooltip = if snapshot["connection"]["stopped"] == true {
-                    "Azrael Window Use · 중지됨"
+                    "Azrael Window Use · 停止中"
                 } else if snapshot["connection"]["connected"] == true {
-                    "Azrael Window Use · 연결됨"
+                    "Azrael Window Use · 接続済み"
                 } else {
                     "Azrael Window Use"
                 };
@@ -384,10 +384,10 @@ pub fn run(layout: Layout, arguments: Vec<OsString>) -> Result<(), String> {
         })
         .setup(move |app| {
             let settings =
-                tauri::menu::MenuItem::with_id(app, "settings", "설정", true, None::<&str>)?;
+                tauri::menu::MenuItem::with_id(app, "settings", "設定", true, None::<&str>)?;
             let stop_item =
                 tauri::menu::MenuItem::with_id(app, "stop", STOP_LABEL, true, None::<&str>)?;
-            let quit = tauri::menu::MenuItem::with_id(app, "quit", "종료", true, None::<&str>)?;
+            let quit = tauri::menu::MenuItem::with_id(app, "quit", "終了", true, None::<&str>)?;
             let menu = tauri::menu::Menu::with_items(app, &[&settings, &stop_item, &quit])?;
             tauri::tray::TrayIconBuilder::with_id("window-use")
                 .icon(tauri::image::Image::from_bytes(include_bytes!(

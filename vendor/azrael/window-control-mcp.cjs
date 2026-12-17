@@ -130,11 +130,11 @@ function pipeRequest(pipe, message, { connect = net.createConnection, timeoutMs 
     const socket = connect(pipe); const decoder = new StringDecoder('utf8'); let buffer = ''; let receivedBytes = 0; let settled = false; let stage = 'connection';
     const finish = (error, result) => { if (settled) return; settled = true; socket.destroy(); error ? reject(error) : resolve(result); };
     const uncertainty = () => stage === 'running' && ['invoke','set_value','toggle','select','expand','collapse','scroll','press_key','resize','restore_window','run_size_macro','place_window','run_task_macro','batch','ui_operation'].includes(message.tool) ? { mutationOutcome: 'unknown' } : {};
-    const timeout = () => windowError(stage === 'approval' ? 'approval_timeout' : 'timeout', stage === 'approval' ? '승인 응답을 아직 받지 못해 대기 시간이 초과됐습니다.' : stage === 'queued' ? '앞선 Window Use 작업을 기다리다 시간이 초과됐습니다.' : 'Window Use 호스트의 응답 대기 시간이 초과됐습니다.', { stage, ...(stage === 'approval' ? { approvalState: 'expired', userResponded: false, actionExecuted: false } : {}), ...uncertainty() });
+    const timeout = () => windowError(stage === 'approval' ? 'approval_timeout' : 'timeout', stage === 'approval' ? '承認応答がまだ得られずタイムアウトしました。' : stage === 'queued' ? '先行する Window Use 作業の待機中にタイムアウトしました。' : 'Window Use ホストの応答待機時間がタイムアウトしました。', { stage, ...(stage === 'approval' ? { approvalState: 'expired', userResponded: false, actionExecuted: false } : {}), ...uncertainty() });
     socket.setTimeout(timeoutMs, () => finish(timeout()));
     socket.on('connect', () => { stage = 'queued'; socket.write(JSON.stringify(message) + '\n'); });
-    socket.on('error', e => finish(windowError('connection_error', stage === 'connection' ? 'Window Use 호스트에 연결하지 못했습니다.' : 'Window Use 호스트 연결에 오류가 발생했습니다.', { stage, cause: e, ...uncertainty() })));
-    const closed = () => finish(stage === 'approval' ? timeout() : windowError('connection_error', 'Window Use 호스트 연결이 응답 전에 종료됐습니다.', { stage, ...uncertainty() }));
+    socket.on('error', e => finish(windowError('connection_error', stage === 'connection' ? 'Window Use ホストに接続できませんでした。' : 'Window Use ホストへの接続でエラーが発生しました。', { stage, cause: e, ...uncertainty() })));
+    const closed = () => finish(stage === 'approval' ? timeout() : windowError('connection_error', 'Window Use ホストへの接続が応答前に終了しました。', { stage, ...uncertainty() }));
     socket.on('end', closed); socket.on('close', closed);
     socket.on('data', data => {
       receivedBytes += data.length; if (receivedBytes > 32 * 1024 * 1024) return finish(windowError('unclassified', '', { stage }));

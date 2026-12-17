@@ -27,7 +27,7 @@ function createRuntime({ runtimeDirectory, directory, permissions, log, backend:
   const thread = sessionId || crypto.randomUUID(), scope = new AsyncLocalStorage();
   let disposed = false, externalDesktopGranted=false;
   const desktopGranted=()=>externalAuthorize ? externalDesktopGranted&&permissions.state.enabled&&!permissions.stopped&&permissions.state.mode!=='observe' : permissions.allowed(null,'desktop');
-  function active() { permissions.assertActive(); if (disposed || scope.getStore()?.signal?.aborted) throw fail('cancelled', '요청이 취소되었습니다.'); }
+  function active() { permissions.assertActive(); if (disposed || scope.getStore()?.signal?.aborted) throw fail('cancelled', 'リクエストがキャンセルされました。'); }
   function localPolicy(value) {
     if(value===undefined)return {blockedApps:[],observationAllowedApps:[]};
     if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(key=>!['blockedApps','observationAllowedApps'].includes(key)))throw fail('invalid_arguments','Invalid authorization policy');
@@ -37,7 +37,7 @@ function createRuntime({ runtimeDirectory, directory, permissions, log, backend:
   const policy=()=>scope.getStore()?.policy||{blockedApps:[],observationAllowedApps:[]};
   const locallyBlocked=window=>{if(!window?.executable)return false;const exe=executableKey(window.executable);return exe===null||policy().blockedApps.includes(exe);};
   const observationAllowed=window=>!permissions.blocked(window)&&(!locallyBlocked(window)||policy().observationAllowedApps.includes(executableKey(window.executable)));
-  function protectedTarget(window,permission='control') { if (permissions.blocked(window)||locallyBlocked(window)&&(permission!=='observation'||!observationAllowed(window))) throw fail('security_app_blocked', '보호 앱은 관찰하거나 제어할 수 없습니다.'); }
+  function protectedTarget(window,permission='control') { if (permissions.blocked(window)||locallyBlocked(window)&&(permission!=='observation'||!observationAllowed(window))) throw fail('security_app_blocked', '保護されたアプリは観察または制御できません。'); }
   async function authorizeTarget(window, permission, requestApproval) {
     active(); if(window&&permissions.blocked(window))protectedTarget(window);
     if(window&&permission!=='observation')protectedTarget(window,permission);
@@ -58,9 +58,9 @@ function createRuntime({ runtimeDirectory, directory, permissions, log, backend:
     { x: input.fromX, y: input.fromY } : { x: input?.x, y: input?.y };
   async function resolveDesktopWindow(_thread, packet) {
     active(); const p = point(packet);
-    if (!Number.isSafeInteger(p.x) || !Number.isSafeInteger(p.y)) throw fail('invalid_arguments', '명시적인 화면 좌표가 필요합니다.');
+    if (!Number.isSafeInteger(p.x) || !Number.isSafeInteger(p.y)) throw fail('invalid_arguments', '明示的な画面座標が必要です。');
     const result = await backend.request('windowAtPoint', p); active();
-    if (!result?.window?.executable) throw fail('state_changed', '입력할 창을 찾을 수 없습니다.');
+    if (!result?.window?.executable) throw fail('state_changed', '入力対象のウィンドウが見つかりません。');
     protectedTarget(result.window); return result.window;
   }
   const owner = createWindowOwner({
@@ -69,7 +69,7 @@ function createRuntime({ runtimeDirectory, directory, permissions, log, backend:
     layoutGrid: () => require('./layout-settings.cjs').layoutSettings(directory).read(),
     isCancelled: () => disposed || !!scope.getStore()?.signal?.aborted,
     observationAllowed,
-    approve: async (window, _thread, operation = {}) => { if(!await authorizeTarget(window,operation.permission||'control',true))throw fail('permission_denied','앱 제어가 허용되지 않았습니다.'); },
+    approve: async (window, _thread, operation = {}) => { if(!await authorizeTarget(window,operation.permission||'control',true))throw fail('permission_denied','アプリの制御が許可されていません。'); },
     authorize: async (window, _thread, operation = {}) => {
       return authorizeTarget(window,operation.permission||'control',operation.requestApproval);
     },
@@ -97,23 +97,23 @@ function createRuntime({ runtimeDirectory, directory, permissions, log, backend:
     desktopCapture: async () => {
       if(backend.capabilities?.desktopCapture===false)throw fail('unsupported_action','Protected desktop capture is unavailable on this platform; use selected-window capture or inspect.');
       active(); const generation = permissions.generation;
-      if(!await authorizeTarget(null,'observation',false))throw fail('permission_denied','화면 관찰이 허용되지 않았습니다.');
+      if(!await authorizeTarget(null,'observation',false))throw fail('permission_denied','画面の観察が許可されていません。');
       const result = await backend.request('captureDesktop', { blockedApps: [...new Set([...permissions.protectedExecutables(),...policy().blockedApps])].sort() });
       active();
-      if (generation !== permissions.generation) throw fail('policy_changed', '캡처 중 권한 설정이 변경되었습니다.');
-      if (result?.redacted !== true || !Number.isSafeInteger(result.originX) || !Number.isSafeInteger(result.originY) || !Number.isSafeInteger(result.maskedWindowCount) || result.maskedWindowCount < 0 || !Number.isSafeInteger(result.widthPx) || result.widthPx < 1 || result.widthPx > 16384 || !Number.isSafeInteger(result.heightPx) || result.heightPx < 1 || result.heightPx > 16384 || result.image?.mimeType !== 'image/png' || typeof result.image.data !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(result.image.data)) throw fail('connection_error', '검증된 마스킹 화면을 얻지 못했습니다.');
+      if (generation !== permissions.generation) throw fail('policy_changed', 'キャプチャ中に権限設定が変更されました。');
+      if (result?.redacted !== true || !Number.isSafeInteger(result.originX) || !Number.isSafeInteger(result.originY) || !Number.isSafeInteger(result.maskedWindowCount) || result.maskedWindowCount < 0 || !Number.isSafeInteger(result.widthPx) || result.widthPx < 1 || result.widthPx > 16384 || !Number.isSafeInteger(result.heightPx) || result.heightPx < 1 || result.heightPx > 16384 || result.image?.mimeType !== 'image/png' || typeof result.image.data !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(result.image.data)) throw fail('connection_error', '検証済みのマスク画面を取得できませんでした。');
       return result;
     },
     resolveDesktopWindow,
     desktopInput: async (_thread, packet, observation, guard, expected) => {
       active();
-      if (!input?.desktopInput) throw fail('unsupported_action', '데스크톱 입력 엔진이 준비되지 않았습니다.');
+      if (!input?.desktopInput) throw fail('unsupported_action', 'デスクトップ入力エンジンの準備ができていません。');
       const generation = permissions.generation;
       const authorize = async () => {
         active(); await guard();
-        if (generation !== permissions.generation || !await authorizeTarget(null, 'desktop', false)) throw fail('permission_denied', '데스크톱 제어 권한이 변경되었습니다.');
+        if (generation !== permissions.generation || !await authorizeTarget(null, 'desktop', false)) throw fail('permission_denied', 'デスクトップ制御権限が変更されました。');
         const current = await resolveDesktopWindow(thread, packet);
-        if (!same(current, expected)) throw fail('state_changed', '입력 대상 창이 변경되었습니다.');
+        if (!same(current, expected)) throw fail('state_changed', '入力対象のウィンドウが変更されました。');
         protectedTarget(current);
       };
       await authorize(); return input.desktopInput(thread, expected, packet, authorize);
@@ -144,7 +144,7 @@ function createRuntime({ runtimeDirectory, directory, permissions, log, backend:
         switch(tool) {
           case 'owner.listWindows':return owner.listWindows(thread);
           case 'owner.settingsListWindows':
-            if(!externalAuthorize||Object.keys(args).length)throw fail('permission_denied','설정 연결에서만 사용할 수 있습니다.');
+            if(!externalAuthorize||Object.keys(args).length)throw fail('permission_denied','設定接続でのみ使用できます。');
             return backend.request('listWindows',{});
           case 'owner.bind':return owner.bind(thread,args.descriptor);
           case 'owner.resume':return owner.resume(thread);
@@ -158,7 +158,7 @@ function createRuntime({ runtimeDirectory, directory, permissions, log, backend:
           case 'owner.invalidateObservation':releaseCapture();return owner.invalidateObservation(thread);
           case 'owner.showApprovalNotification':return backend.showApprovalNotification(args);
           case 'owner.hideApprovalNotification':return backend.hideApprovalNotification(args);
-          default:throw fail('unsupported_action','지원하지 않는 내부 작업입니다.');
+          default:throw fail('unsupported_action','サポートされていない内部処理です。');
         }
       }
       return owner.call(thread, tool, args);

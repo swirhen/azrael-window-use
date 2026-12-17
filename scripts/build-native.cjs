@@ -86,7 +86,7 @@ function main() {
     fs.writeFileSync(commandFile, cargoCommand);
     step('cargo-release', process.env.ComSpec || 'C:/Windows/System32/cmd.exe', ['/d', '/c', commandFile]);
     const cppBuild = path.join(run, 'multi-pointer-build');
-    step('cmake-configure', cmake, ['-S', path.join(frozen, 'multi-pointer'), '-B', cppBuild, '-G', 'Visual Studio 18 2026', '-A', 'x64']);
+    step('cmake-configure', cmake, ['-S', path.join(frozen, 'multi-pointer'), '-B', cppBuild, '-G', 'Visual Studio 17 2022', '-A', 'x64']);
     step('cmake-release', cmake, ['--build', cppBuild, '--config', 'Release', '--target', 'azrael-multi-pointer', 'azrael-multi-pointer-raw-origin-selftest']);
     step('raw-origin-selftest', path.join(cppBuild, 'Release/azrael-multi-pointer-raw-origin-selftest.exe'), []);
     step('keyboard-interruption-selftest', path.join(cppBuild, 'Release/azrael-multi-pointer.exe'), ['--keyboard-interruption-selftest']);

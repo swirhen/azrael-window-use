@@ -3,7 +3,7 @@
 // Classify ordinary recovery paths; unexpected implementation/provider failures
 // share one public fallback instead of exposing arbitrary exception text.
 const CODES = new Set(['window_busy', 'permission_pending', 'security_app_blocked', 'approval_timeout', 'approval_denied', 'cancelled', 'selection_required', 'state_changed', 'window_minimized', 'isolated_viewer_minimized', 'permission_denied', 'timeout', 'connection_error', 'unsupported_action', 'invalid_request', 'condition_failed', 'unclassified']);
-const UNCLASSIFIED = '미분류된 오류';
+const UNCLASSIFIED = '未分類のエラー';
 const APPROVAL_STATES = new Set(['waiting', 'pending', 'expired', 'declined', 'cancelled', 'accepted']);
 const NATIVE_PERMISSION_REASONS = new Set(['missing', 'malformed', 'not_disabled']);
 const PAUSE_REASONS = new Set(['minimized', 'user_stopped', 'error']);
@@ -118,7 +118,7 @@ function classifyExpected(message) {
 }
 function expectedError(message, options = {}) {
   if (message === 'User stop requires explicit resume' || message === 'Selected window paused by the user; explicit resume required') {
-    return windowError('state_changed', '사용자가 창 제어를 중지했습니다. 다시 시작한 뒤 권한을 요청해주세요.', {
+    return windowError('state_changed', 'ユーザーがウィンドウ制御を停止しました。再開してから権限をリクエストしてください。', {
       ...options, pauseReason: 'user_stopped', recovery: 'user_resume', restoreAllowed: false, actionExecuted: false,
     });
   }

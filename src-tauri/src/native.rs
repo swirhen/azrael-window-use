@@ -69,13 +69,13 @@ pub fn request(app: &AppHandle, message: Value) {
                 return;
             };
             let title = if message["params"]["action"] == "addProtectedApp" {
-                "보호할 앱 선택"
+                "保護するアプリを選択"
             } else {
-                "허용할 앱 선택"
+                "許可するアプリを選択"
             };
             let picker = app.dialog().file().set_title(title).set_parent(&window);
             #[cfg(windows)]
-            let picker = picker.add_filter("Windows 앱", &["exe"]);
+            let picker = picker.add_filter("Windows アプリ", &["exe"]);
             picker.pick_file(move |selection| {
                 let result = selection
                     .and_then(|file| file.into_path().ok())

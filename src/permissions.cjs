@@ -7,7 +7,7 @@ const { normalizeExecutable, executableKey, executableName } = require('./platfo
 const fail = (code, message) => Object.assign(new Error(message), { code, actionExecuted: false });
 const MODES = ['ask', 'observe', 'full'];
 function executableList(list) {
-  if (!Array.isArray(list) || list.length > 128) throw fail('invalid_settings', '앱 목록이 잘못되었습니다.');
+  if (!Array.isArray(list) || list.length > 128) throw fail('invalid_settings', 'アプリ一覧が不正です。');
   return [...new Set(list.map(normalizeExecutable))].sort();
 }
 class PermissionService extends EventEmitter {
@@ -55,25 +55,25 @@ class PermissionService extends EventEmitter {
   read() {
     let state;
     try { const info = fs.lstatSync(this.file); if (!info.isFile() || info.isSymbolicLink() || info.size > 65536) throw Error('Invalid settings file'); state = JSON.parse(fs.readFileSync(this.file, 'utf8')); }
-    catch (error) { if (error.code !== 'ENOENT') throw fail('invalid_settings', '권한 설정을 읽을 수 없습니다.'); return { schema: 1, revision: 0, enabled: true, mode: 'ask', protectedApps: [], allowedApps: [], theme: 'system' }; }
+    catch (error) { if (error.code !== 'ENOENT') throw fail('invalid_settings', '権限設定を読み込めません。'); return { schema: 1, revision: 0, enabled: true, mode: 'ask', protectedApps: [], allowedApps: [], theme: 'system' }; }
     const expected = ['schema', 'revision', 'enabled', 'mode', 'protectedApps', 'allowedApps', 'theme'];
-    if (!state || Object.keys(state).length !== expected.length || expected.some(key => !Object.hasOwn(state, key)) || state.schema !== 1 || !Number.isSafeInteger(state.revision) || state.revision < 0 || typeof state.enabled !== 'boolean' || !MODES.includes(state.mode) || !['system','light','dark'].includes(state.theme)) throw fail('invalid_settings', '권한 설정 형식이 잘못되었습니다.');
+    if (!state || Object.keys(state).length !== expected.length || expected.some(key => !Object.hasOwn(state, key)) || state.schema !== 1 || !Number.isSafeInteger(state.revision) || state.revision < 0 || typeof state.enabled !== 'boolean' || !MODES.includes(state.mode) || !['system','light','dark'].includes(state.theme)) throw fail('invalid_settings', '権限設定の形式が不正です。');
     state.protectedApps = executableList(state.protectedApps); state.allowedApps = executableList(state.allowedApps);
     return state;
   }
   save(patch) {
     if (this.sharedPolicy) return this.sharedPolicy.save(patch);
     const allowed = ['enabled','mode','protectedApps','allowedApps','theme'];
-    if (!patch || Object.keys(patch).some(key => !allowed.includes(key))) throw fail('invalid_settings', '지원하지 않는 설정입니다.');
-    if ('enabled' in patch && typeof patch.enabled !== 'boolean' || 'mode' in patch && !MODES.includes(patch.mode) || 'theme' in patch && !['system','light','dark'].includes(patch.theme)) throw fail('invalid_settings', '설정 값이 잘못되었습니다.');
+    if (!patch || Object.keys(patch).some(key => !allowed.includes(key))) throw fail('invalid_settings', 'サポートされていない設定です。');
+    if ('enabled' in patch && typeof patch.enabled !== 'boolean' || 'mode' in patch && !MODES.includes(patch.mode) || 'theme' in patch && !['system','light','dark'].includes(patch.theme)) throw fail('invalid_settings', '設定値が不正です。');
     for (const key of ['protectedApps','allowedApps']) if (key in patch) patch = { ...patch, [key]: executableList(patch[key]) };
-    if (patch.allowedApps?.some(app => this.selfApps.has(app))) throw fail('security_app_blocked', 'Window Use 자체 UI는 허용할 수 없습니다.');
+    if (patch.allowedApps?.some(app => this.selfApps.has(app))) throw fail('security_app_blocked', 'Window Use 自体の UI は許可できません。');
     fs.mkdirSync(this.directory, { recursive: true });
     const lock = this.file + '.lock'; let fd, temp;
     try {
       fd = fs.openSync(lock, 'wx', 0o600);
       const current = this.read();
-      if (current.revision !== this.state.revision) throw fail('revision_conflict', '다른 연결에서 설정이 변경되었습니다. 다시 확인해주세요.');
+      if (current.revision !== this.state.revision) throw fail('revision_conflict', '他の接続で設定が変更されました。再度確認してください。');
       const next = { ...current, ...patch, revision: current.revision + 1 };
       temp = this.file + '.' + crypto.randomUUID() + '.tmp';
       fs.writeFileSync(temp, JSON.stringify(next) + '\n', { flag: 'wx', mode: 0o600 });
@@ -89,8 +89,8 @@ class PermissionService extends EventEmitter {
   blocked(identity) { this.synchronize(); if (!identity?.executable) return false; const exe = executableKey(identity.executable); return exe === null || this.protectedExecutables().includes(exe); }
   assertActive() {
     this.synchronize();
-    if (!this.state.enabled) throw fail('permission_denied', 'Window Use가 꺼져 있습니다.');
-    if (this.stopped) throw fail('user_stopped', '사용자가 중지했습니다. 설정창에서 직접 재개해주세요.');
+    if (!this.state.enabled) throw fail('permission_denied', 'Window Use がオフになっています。');
+    if (this.stopped) throw fail('user_stopped', 'ユーザーが停止しました。設定画面から直接再開してください。');
   }
   allowed(identity, permission = 'control') {
     this.synchronize();
@@ -104,10 +104,10 @@ class PermissionService extends EventEmitter {
   }
   async request(identity, permission = 'control', signal) {
     this.assertActive();
-    if (signal?.aborted) throw fail('cancelled', '요청이 취소되었습니다.');
-    if (identity && this.blocked(identity)) throw fail('security_app_blocked', '보호 앱은 관찰하거나 제어할 수 없습니다.');
+    if (signal?.aborted) throw fail('cancelled', 'リクエストがキャンセルされました。');
+    if (identity && this.blocked(identity)) throw fail('security_app_blocked', '保護されたアプリは観察または制御できません。');
     if (this.allowed(identity, permission)) return true;
-    if (this.state.mode === 'observe') throw fail('permission_denied', '관찰 전용 모드에서는 조작할 수 없습니다.');
+    if (this.state.mode === 'observe') throw fail('permission_denied', '観察専用モードでは操作できません。');
     const executable = identity?.executable && normalizeExecutable(identity.executable);
     const key = permission === 'desktop' ? 'desktop' : permission + ':' + executable;
     const incumbent = [...this.pending.values()].find(record => record.key === key);
@@ -115,10 +115,10 @@ class PermissionService extends EventEmitter {
     const id = crypto.randomUUID(), generation = this.generation;
     let resolve, reject;
     const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
-    const record = { id, key, permission, app: { name: executable ? executableName(executable) : '전체 데스크톱', executable: executable || '' }, expiresAt: this.now() + this.approvalTimeoutMs, generation, promise, resolve, reject };
+    const record = { id, key, permission, app: { name: executable ? executableName(executable) : 'デスクトップ全体', executable: executable || '' }, expiresAt: this.now() + this.approvalTimeoutMs, generation, promise, resolve, reject };
     record.signal = signal;
-    record.abort = () => this.finish(id, fail('cancelled', '요청이 취소되었습니다.'));
-    record.timer = setTimeout(() => this.finish(id, fail('approval_timeout', '승인 대기 시간이 만료되었습니다.')), this.approvalTimeoutMs);
+    record.abort = () => this.finish(id, fail('cancelled', 'リクエストがキャンセルされました。'));
+    record.timer = setTimeout(() => this.finish(id, fail('approval_timeout', '承認待ち時間がタイムアウトしました。')), this.approvalTimeoutMs);
     this.pending.set(id, record);
     signal?.addEventListener('abort', record.abort, { once: true });
     this.emit('change'); this.emit('approval');
@@ -126,12 +126,12 @@ class PermissionService extends EventEmitter {
   }
   respond(id, decision) {
     const record = this.pending.get(id);
-    if (!record || record.generation !== this.generation || this.now() >= record.expiresAt) throw fail('approval_expired', '만료되었거나 취소된 승인 요청입니다.');
-    if (!['deny','session','always'].includes(decision) || decision === 'always' && record.permission !== 'control') throw fail('invalid_arguments', '지원하지 않는 승인 범위입니다.');
+    if (!record || record.generation !== this.generation || this.now() >= record.expiresAt) throw fail('approval_expired', '期限切れまたはキャンセルされた承認リクエストです。');
+    if (!['deny','session','always'].includes(decision) || decision === 'always' && record.permission !== 'control') throw fail('invalid_arguments', 'サポートされていない承認範囲です。');
     this.assertActive();
-    if (this.blocked(record.app)) throw fail('security_app_blocked', '보호 앱입니다.');
-    if (this.pending.get(id) !== record || record.generation !== this.generation) throw fail('approval_expired', '권한 변경으로 승인 요청이 취소되었습니다.');
-    if (decision === 'deny') return this.finish(id, fail('approval_denied', '사용자가 권한 요청을 거절했습니다.'));
+    if (this.blocked(record.app)) throw fail('security_app_blocked', '保護されたアプリです。');
+    if (this.pending.get(id) !== record || record.generation !== this.generation) throw fail('approval_expired', '権限変更により承認リクエストがキャンセルされました。');
+    if (decision === 'deny') return this.finish(id, fail('approval_denied', 'ユーザーが権限リクエストを拒否しました。'));
     const { key, app } = record;
     // Persisting an approval changes policy: detach this exact request before invalidating others.
     if (decision === 'always') {
@@ -150,7 +150,7 @@ class PermissionService extends EventEmitter {
   }
   invalidate(reason) {
     this.generation++; this.grants.clear();
-    for (const id of [...this.pending.keys()]) this.finish(id, fail(reason, '권한 상태가 변경되어 요청이 취소되었습니다.'));
+    for (const id of [...this.pending.keys()]) this.finish(id, fail(reason, '権限状態が変更されたためリクエストがキャンセルされました。'));
     this.emit('invalidate', reason); this.emit('change');
   }
   setStopped(stopped) {

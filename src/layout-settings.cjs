@@ -45,13 +45,13 @@ function layoutSettings(directory) {
   }
   // Sets the grid size; the user area returns to the right-most column.
   function save(grid) {
-    if (!validSize(grid) || Object.keys(grid).some(key => !['columns', 'rows'].includes(key))) throw fail('invalid_settings', `격자는 가로 ${LIMITS.columns[0]}-${LIMITS.columns[1]}칸, 세로 ${LIMITS.rows[0]}-${LIMITS.rows[1]}칸이어야 합니다.`);
+    if (!validSize(grid) || Object.keys(grid).some(key => !['columns', 'rows'].includes(key))) throw fail('invalid_settings', `グリッドは横 ${LIMITS.columns[0]}-${LIMITS.columns[1]}列、縦 ${LIMITS.rows[0]}-${LIMITS.rows[1]}行である必要があります。`);
     return write({ columns: grid.columns, rows: grid.rows, userCells: rightColumn(grid.columns, grid.rows) });
   }
   // Sets which cells of the current grid belong to the user.
   function saveUserCells(cells) {
     const current = read();
-    if (!validCells(cells, current.columns, current.rows)) throw fail('invalid_settings', '사용자 우선 칸은 현재 격자 안의 칸이어야 하고, 작업 칸이 하나 이상 남아야 합니다.');
+    if (!validCells(cells, current.columns, current.rows)) throw fail('invalid_settings', 'ユーザー優先セルは現在のグリッド内のセルであり、作業セルが1つ以上残る必要があります。');
     return write({ ...current, userCells: [...cells].sort((a, b) => a - b) });
   }
   function reset() { return write(normalize(DEFAULT_GRID)); }

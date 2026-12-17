@@ -24,7 +24,7 @@ async function startMcp({ runtime, log, onClient, onClose, transport }) {
     const requestId = randomUUID(), started = Date.now(), tool = request.params.name;
     log('info','mcp','request_started',{requestId,connectionId:runtime.thread,tool});
     try {
-      if (!definitions.some(def => def.name === tool)) throw Object.assign(new Error('지원하지 않는 도구입니다.'), { code:'unsupported_action' });
+      if (!definitions.some(def => def.name === tool)) throw Object.assign(new Error('サポートされていないツールです。'), { code:'unsupported_action' });
       const result = await runtime.call(tool, request.params.arguments || {}, extra.signal);
       const response = callResult(result);
       if (response.isError) {
@@ -39,7 +39,7 @@ async function startMcp({ runtime, log, onClient, onClose, transport }) {
       const safe = errorPayload(error);
       log('warn','mcp','request_failed',{...safe,requestId,connectionId:runtime.thread,tool,code,durationMs:Date.now()-started});
       // A native mutation may have partially executed. Do not turn unknown outcomes into safe retries.
-      const result = { code, message: error.message || '작업을 완료하지 못했습니다.' };
+      const result = { code, message: error.message || '処理を完了できませんでした。' };
       for (const key of ['actionExecuted','mutationOutcome','observationRequired','recovery','pauseReason','nativeCode','stage']) if (error[key] !== undefined) result[key] = error[key];
       if (safe.diagnostic) result.diagnostic = safe.diagnostic;
       if(error.switchedInputDetails)result.switchedInputDetails=require('../vendor/azrael/window-control-errors.cjs').switchedMetadata(error.switchedInputDetails);

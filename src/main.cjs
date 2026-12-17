@@ -36,14 +36,14 @@ async function runHost({config=configuration()}={}) {
     transport?.send({event:'shutdown'});transport?.close();process.stdin.pause();
   }
   function fields(payload, required) {
-  if (!payload || typeof payload !== 'object' || Array.isArray(payload) || Object.keys(payload).length !== required.length || required.some(key => !Object.hasOwn(payload,key))) throw fail('invalid_arguments', '설정 요청이 잘못되었습니다.');
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload) || Object.keys(payload).length !== required.length || required.some(key => !Object.hasOwn(payload,key))) throw fail('invalid_arguments', '設定リクエストが不正です。');
 }
 
   async function command(view,request){const entry={view};
     fields(request, ['action','payload']);
     const { action, payload } = request;
-    if (typeof action !== 'string') throw fail('invalid_arguments', '알 수 없는 요청입니다.');
-    if (['setEnabled','setMode','setTheme','setLayoutGrid','setLayoutUserCells','resetLayout','addProtectedApp','addAllowedApp','resetSettings','removeProtectedApp','removeAllowedApp','resume'].includes(action) && entry.view !== 'settings') throw fail('permission_denied','설정창에서만 변경할 수 있습니다.');
+    if (typeof action !== 'string') throw fail('invalid_arguments', '不明なリクエストです。');
+    if (['setEnabled','setMode','setTheme','setLayoutGrid','setLayoutUserCells','resetLayout','addProtectedApp','addAllowedApp','resetSettings','removeProtectedApp','removeAllowedApp','resume'].includes(action) && entry.view !== 'settings') throw fail('permission_denied','設定画面でのみ変更できます。');
     switch (action) {
       case 'setEnabled': fields(payload,['enabled']); permissions.save({enabled:payload.enabled}); break;
       case 'setMode': fields(payload,['mode']); permissions.save({mode:payload.mode}); break;
@@ -63,10 +63,10 @@ async function runHost({config=configuration()}={}) {
         if (!selected) break;
         const executable = normalizeExecutable(selected);
         // Never probe a network location from a typed path or icon lookup.
-        if (!(process.platform==='win32'?/^[a-z]:[\\/]/i.test(executable):executable.startsWith('/'))) throw fail('invalid_arguments','로컬 실행 파일을 선택해주세요.');
-        if (!(await fs.promises.stat(executable)).isFile()) throw fail('invalid_arguments','실행 파일이 아닙니다.');
+        if (!(process.platform==='win32'?/^[a-z]:[\\/]/i.test(executable):executable.startsWith('/'))) throw fail('invalid_arguments','ローカルの実行ファイルを選択してください。');
+        if (!(await fs.promises.stat(executable)).isFile()) throw fail('invalid_arguments','実行ファイルではありません。');
         if (action === 'addAllowedApp') {
-          if (permissions.blocked({executable})) throw fail('security_app_blocked','보호된 앱은 허용할 수 없습니다.');
+          if (permissions.blocked({executable})) throw fail('security_app_blocked','保護されたアプリは許可できません。');
           permissions.save({allowedApps:[...permissions.state.allowedApps,executable]});
         } else permissions.save({protectedApps:[...permissions.state.protectedApps,executable],allowedApps:permissions.state.allowedApps.filter(exe=>exe!==executable)});
         break;
@@ -74,16 +74,16 @@ async function runHost({config=configuration()}={}) {
       case 'resetSettings': fields(payload,[]); permissions.save({enabled:true,mode:'ask',protectedApps:[],allowedApps:[],theme:'system'}); layoutGrid.reset(); break;
       case 'removeProtectedApp':
         fields(payload,['executable']);
-        if (permissions.selfApps.has(normalizeExecutable(payload.executable))) throw fail('security_app_blocked','Window Use 자체 UI는 보호 해제할 수 없습니다.');
+        if (permissions.selfApps.has(normalizeExecutable(payload.executable))) throw fail('security_app_blocked','Window Use 自体の UI は保護解除できません。');
         permissions.save({protectedApps:permissions.state.protectedApps.filter(exe=>exe!==normalizeExecutable(payload.executable))}); break;
       case 'removeAllowedApp': fields(payload,['executable']); permissions.save({allowedApps:permissions.state.allowedApps.filter(exe=>exe!==normalizeExecutable(payload.executable))}); break;
-      case 'respondApproval': fields(payload,['id','decision']); if(entry.view!=='approval')throw fail('permission_denied','승인창에서 응답해주세요.'); respond(payload.id,payload.decision); break;
+      case 'respondApproval': fields(payload,['id','decision']); if(entry.view!=='approval')throw fail('permission_denied','承認画面から応答してください。'); respond(payload.id,payload.decision); break;
       case 'stop': fields(payload,[]); permissions.stop(); break;
       case 'resume': fields(payload,[]); permissions.resume(); break;
       case 'minimize': fields(payload,[]);  break;
       case 'close': fields(payload,[]); if(entry.view==='approval')denyPending(); break;
       case 'openSettings': fields(payload,[]); show('settings'); break;
-      default: throw fail('invalid_arguments','지원하지 않는 요청입니다.');
+      default: throw fail('invalid_arguments','サポートされていないリクエストです。');
     }
 
     broadcast();return snapshot(view);
