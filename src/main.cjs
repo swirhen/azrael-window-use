@@ -43,13 +43,14 @@ async function runHost({config=configuration()}={}) {
     fields(request, ['action','payload']);
     const { action, payload } = request;
     if (typeof action !== 'string') throw fail('invalid_arguments', '不明なリクエストです。');
-    if (['setEnabled','setMode','setTheme','setLayoutGrid','setLayoutUserCells','resetLayout','addProtectedApp','addAllowedApp','resetSettings','removeProtectedApp','removeAllowedApp','resume'].includes(action) && entry.view !== 'settings') throw fail('permission_denied','設定画面でのみ変更できます。');
+    if (['setEnabled','setMode','setTheme','setLayoutGrid','setLayoutUserCells','setLayoutAutoPlace','resetLayout','addProtectedApp','addAllowedApp','resetSettings','removeProtectedApp','removeAllowedApp','resume'].includes(action) && entry.view !== 'settings') throw fail('permission_denied','設定画面でのみ変更できます。');
     switch (action) {
       case 'setEnabled': fields(payload,['enabled']); permissions.save({enabled:payload.enabled}); break;
       case 'setMode': fields(payload,['mode']); permissions.save({mode:payload.mode}); break;
       case 'setTheme': fields(payload,['theme']); permissions.save({theme:payload.theme}); break;
       case 'setLayoutGrid': fields(payload,['columns','rows']); layoutGrid.save({columns:payload.columns,rows:payload.rows}); break;
       case 'setLayoutUserCells': fields(payload,['cells']); layoutGrid.saveUserCells(payload.cells); break;
+      case 'setLayoutAutoPlace': fields(payload,['enabled']); layoutGrid.saveAutoPlace(payload.enabled); break;
       case 'resetLayout': fields(payload,[]); layoutGrid.reset(); break;
       case 'addAllowedApp':
       case 'addProtectedApp': {

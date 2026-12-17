@@ -62,15 +62,15 @@ test('the grid comes from settings and a grid change drops old reservations', t 
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'window-layout-grid-'));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   const settings = layoutSettings(directory);
-  assert.deepEqual(settings.read(), { columns: 3, rows: 2, userCells: [3, 6] });
+  assert.deepEqual(settings.read(), { columns: 3, rows: 2, userCells: [3, 6], autoPlace: true });
   for (const bad of [{ columns: 1, rows: 2 }, { columns: 7, rows: 2 }, { columns: 3, rows: 5 }, { columns: 3, rows: 2, extra: 1 }, { columns: 2.5, rows: 2 }]) assert.throws(() => settings.save(bad), { code: 'invalid_settings' });
   fs.writeFileSync(settings.file, '{broken');
-  assert.deepEqual(settings.read(), { columns: 3, rows: 2, userCells: [3, 6] });
-  assert.deepEqual(settings.save({ columns: 4, rows: 2 }), { columns: 4, rows: 2, userCells: [4, 8] });
+  assert.deepEqual(settings.read(), { columns: 3, rows: 2, userCells: [3, 6], autoPlace: true });
+  assert.deepEqual(settings.save({ columns: 4, rows: 2 }), { columns: 4, rows: 2, userCells: [4, 8], autoPlace: true });
   for (const bad of [[9], [1, 1], [1, 2, 3, 4, 5, 6, 7, 8], 'x']) assert.throws(() => settings.saveUserCells(bad), { code: 'invalid_settings' });
   const layout = createLayout({ directory: path.join(directory, 'layout'), grid: () => settings.read() });
   assert.deepEqual(layout.reserve({ session: 's', window: win(1), area }).cells, [1]);
-  assert.deepEqual(settings.saveUserCells([1, 5]), { columns: 4, rows: 2, userCells: [1, 5] });
+  assert.deepEqual(settings.saveUserCells([1, 5]), { columns: 4, rows: 2, userCells: [1, 5], autoPlace: true });
   assert.deepEqual(layout.reserve({ session: 's', window: win(2), area }).cells, [2]);
   settings.save({ columns: 3, rows: 3 });
   assert.equal(layout.claims().size, 0);
@@ -79,10 +79,11 @@ test('the grid comes from settings and a grid change drops old reservations', t 
   assert.deepEqual(layout.reserve({ session: 's', window: win(1), area, minHeight: 2000 }).rectangle, { columns: 3, rows: 3, column: 0, row: 0, columnSpan: 1, rowSpan: 3 });
 });
 
-function fixture(t, name, windows) {
+function fixture(t, name, windows, { autoPlace = true } = {}) {
   const root = path.resolve(__dirname, '../artifacts/verification/unit');
   fs.mkdirSync(root, { recursive: true });
   const directory = fs.mkdtempSync(path.join(root, name + '-'));
+  if (!autoPlace) layoutSettings(directory).saveAutoPlace(false);
   const permissions = new PermissionService({ directory, selfExecutables: [fixtureExecutable('WindowUse/WindowUse.exe')] });
   const places = [], acts = [];
   const geometry = { originX: 0, originY: 0, widthPx: 800, heightPx: 600, dpi: 96 };
@@ -144,6 +145,18 @@ test('the first control action places the window into a free slot', { skip: proc
   assert.equal(places.length, 2);
   const listed = await runtime.call('list_windows', {});
   assert.deepEqual(listed.candidates.filter(c => c.layout).map(c => [c.title, c.layout.cells]), [['Memo', [1]], ['Paint', [4]]]);
+});
+
+test('autoPlace:false leaves windows in place on control actions', { skip: process.platform !== 'win32' }, async t => {
+  const memo = { ...base, executable: fixtureExecutable('Apps/Memo.exe'), hwnd: 'm-off', title: 'MemoOff' };
+  const { runtime, places, acts } = fixture(t, 'layout-auto-off', [memo], { autoPlace: false });
+  const list = await runtime.call('list_windows', {});
+  const id = list.candidates.find(c => c.title === 'MemoOff').windowId;
+  const o = await runtime.call('capture', { windowId: id, includeUIA: true });
+  const set = await runtime.call('set_value', { windowId: id, observationId: o.observationId, elementId: 'field', value: 'x' });
+  assert.equal(set.placement, undefined);
+  assert.equal(places.length, 0);
+  assert.deepEqual(acts, ['setValue']);
 });
 
 test('place_window requests a larger slot by size and a full grid leaves windows in place', { skip: process.platform !== 'win32' }, async t => {

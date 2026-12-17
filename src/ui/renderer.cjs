@@ -100,7 +100,7 @@
     const save = next => command('setLayoutGrid', next);
     const count = grid.columns * grid.rows;
     const userCells = new Set(Array.isArray(grid.userCells) ? grid.userCells : Array.from({ length: grid.rows }, (_, line) => line * grid.columns + grid.columns));
-    const isDefault = grid.columns === 3 && grid.rows === 2 && userCells.size === 2 && userCells.has(3) && userCells.has(6);
+    const isDefault = grid.columns === 3 && grid.rows === 2 && userCells.size === 2 && userCells.has(3) && userCells.has(6) && grid.autoPlace !== false;
     const block = node('div', 'grid-setting');
     const head = row('作業領域グリッド', '', null);
     const controls = node('div', 'grid-steppers');
@@ -186,6 +186,10 @@
     apps('ホワイトリストアプリ', '承認を求めるモードで追加承認なしに制御できるアプリです。保護されたアプリは常にブロックされます。', settings.allowedApps || [], false);
     apps('保護されたアプリ', '観察と制御を常にブロックします。', settings.protectedApps || [], true);
     const appearance = node('section', 'card'); appearance.append(row('テーマ', '', select([['system', 'システム'], ['light', 'ライト'], ['dark', 'ダーク']], state.theme, theme => command('setTheme', { theme }), 'テーマ')));
+    const autoPlace = settings.layoutGrid?.autoPlace !== false;
+    const autoPlaceToggle = button('', () => command('setLayoutAutoPlace', { enabled: !autoPlace }), 'switch');
+    autoPlaceToggle.setAttribute('role', 'switch'); autoPlaceToggle.setAttribute('aria-checked', String(autoPlace)); autoPlaceToggle.setAttribute('aria-label', 'ウィンドウを自動配置する');
+    appearance.append(row('ウィンドウを自動配置する', '操作開始時にウィンドウを作業セルへ自動で移動・サイズ調整します。', autoPlaceToggle));
     appearance.append(layoutGrid(settings.layoutGrid || { columns: 3, rows: 2 }));
     main.append(node('h2', '', '画面'), appearance);
     const connection = state.connection || {};

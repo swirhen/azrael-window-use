@@ -10,7 +10,7 @@ const crypto = require('node:crypto');
 const fail = (code, message) => Object.assign(new Error(message), { code, actionExecuted: false });
 const LIMITS = Object.freeze({ columns: [2, 6], rows: [1, 4] });
 const rightColumn = (columns, rows) => Array.from({ length: rows }, (_, row) => row * columns + columns);
-const DEFAULT_GRID = Object.freeze({ columns: 3, rows: 2, userCells: Object.freeze(rightColumn(3, 2)) });
+const DEFAULT_GRID = Object.freeze({ columns: 3, rows: 2, userCells: Object.freeze(rightColumn(3, 2)), autoPlace: true });
 function validSize(value) {
   return !!value && Number.isInteger(value.columns) && Number.isInteger(value.rows)
     && value.columns >= LIMITS.columns[0] && value.columns <= LIMITS.columns[1]
@@ -22,7 +22,8 @@ function validCells(cells, columns, rows) {
 }
 const normalize = value => {
   const userCells = validCells(value.userCells, value.columns, value.rows) ? [...value.userCells].sort((a, b) => a - b) : rightColumn(value.columns, value.rows);
-  return { columns: value.columns, rows: value.rows, userCells };
+  const autoPlace = typeof value.autoPlace === 'boolean' ? value.autoPlace : true;
+  return { columns: value.columns, rows: value.rows, userCells, autoPlace };
 };
 const validGrid = value => validSize(value) && (value.userCells === undefined || validCells(value.userCells, value.columns, value.rows));
 function layoutSettings(directory) {
@@ -39,14 +40,19 @@ function layoutSettings(directory) {
   function write(value) {
     fs.mkdirSync(directory, { recursive: true });
     const temp = file + '.' + crypto.randomUUID() + '.tmp';
-    try { fs.writeFileSync(temp, JSON.stringify({ schema: 1, columns: value.columns, rows: value.rows, userCells: value.userCells }) + '\n', { flag: 'wx', mode: 0o600 }); fs.renameSync(temp, file); }
+    try { fs.writeFileSync(temp, JSON.stringify({ schema: 1, columns: value.columns, rows: value.rows, userCells: value.userCells, autoPlace: value.autoPlace !== false }) + '\n', { flag: 'wx', mode: 0o600 }); fs.renameSync(temp, file); }
     finally { try { fs.unlinkSync(temp); } catch {} }
     return read();
   }
   // Sets the grid size; the user area returns to the right-most column.
   function save(grid) {
     if (!validSize(grid) || Object.keys(grid).some(key => !['columns', 'rows'].includes(key))) throw fail('invalid_settings', `グリッドは横 ${LIMITS.columns[0]}-${LIMITS.columns[1]}列、縦 ${LIMITS.rows[0]}-${LIMITS.rows[1]}行である必要があります。`);
-    return write({ columns: grid.columns, rows: grid.rows, userCells: rightColumn(grid.columns, grid.rows) });
+    const current = read();
+    return write({ columns: grid.columns, rows: grid.rows, userCells: rightColumn(grid.columns, grid.rows), autoPlace: current.autoPlace });
+  }
+  function saveAutoPlace(enabled) {
+    if (typeof enabled !== 'boolean') throw fail('invalid_settings', '自動配置の設定値が不正です。');
+    return write({ ...read(), autoPlace: enabled });
   }
   // Sets which cells of the current grid belong to the user.
   function saveUserCells(cells) {
@@ -55,6 +61,6 @@ function layoutSettings(directory) {
     return write({ ...current, userCells: [...cells].sort((a, b) => a - b) });
   }
   function reset() { return write(normalize(DEFAULT_GRID)); }
-  return { read, save, saveUserCells, reset, file };
+  return { read, save, saveUserCells, saveAutoPlace, reset, file };
 }
 module.exports = { layoutSettings, DEFAULT_GRID, LIMITS, validGrid, rightColumn };

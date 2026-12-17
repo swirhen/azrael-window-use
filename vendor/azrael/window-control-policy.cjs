@@ -90,6 +90,7 @@ function createWindowOwner({ backend, layoutGrid, authorize, approve, requestPer
   // moved again. When no slot is free the action continues where the window is.
   const AUTO_PLACE = new Set(['switched_input', 'invoke', 'set_value', 'toggle', 'select', 'expand', 'collapse', 'scroll', 'press_key', 'run_task_macro', 'batch']);
   async function autoPlace(b, thread, generation, tool) {
+    if (layoutGrid?.()?.autoPlace === false) return undefined;
     if (process.platform !== 'win32' || !AUTO_PLACE.has(tool) || b.autoPlaced) return undefined;
     b.autoPlaced = true;
     if (layout.cellsOf(b.identity, thread)) return undefined;
