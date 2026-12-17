@@ -43,7 +43,7 @@ async function runHost({config=configuration()}={}) {
     fields(request, ['action','payload']);
     const { action, payload } = request;
     if (typeof action !== 'string') throw fail('invalid_arguments', '不明なリクエストです。');
-    if (['setEnabled','setMode','setTheme','setLayoutGrid','setLayoutUserCells','setLayoutAutoPlace','resetLayout','addProtectedApp','addAllowedApp','resetSettings','removeProtectedApp','removeAllowedApp','resume'].includes(action) && entry.view !== 'settings') throw fail('permission_denied','設定画面でのみ変更できます。');
+    if (['setEnabled','setMode','setTheme','setLayoutGrid','setLayoutUserCells','setLayoutAutoPlace','setStopOnError','resetLayout','addProtectedApp','addAllowedApp','resetSettings','removeProtectedApp','removeAllowedApp','resume'].includes(action) && entry.view !== 'settings') throw fail('permission_denied','設定画面でのみ変更できます。');
     switch (action) {
       case 'setEnabled': fields(payload,['enabled']); permissions.save({enabled:payload.enabled}); break;
       case 'setMode': fields(payload,['mode']); permissions.save({mode:payload.mode}); break;
@@ -51,6 +51,7 @@ async function runHost({config=configuration()}={}) {
       case 'setLayoutGrid': fields(payload,['columns','rows']); layoutGrid.save({columns:payload.columns,rows:payload.rows}); break;
       case 'setLayoutUserCells': fields(payload,['cells']); layoutGrid.saveUserCells(payload.cells); break;
       case 'setLayoutAutoPlace': fields(payload,['enabled']); layoutGrid.saveAutoPlace(payload.enabled); break;
+      case 'setStopOnError': fields(payload,['enabled']); layoutGrid.saveStopOnError(payload.enabled); break;
       case 'resetLayout': fields(payload,[]); layoutGrid.reset(); break;
       case 'addAllowedApp':
       case 'addProtectedApp': {
@@ -112,7 +113,7 @@ async function runHost({config=configuration()}={}) {
     if(closing)await service.close();else broadcast();
   }catch(error){await shutdown();await releaseOwnership?.();throw error;}
   process.once('SIGINT',()=>void shutdown());process.once('SIGTERM',()=>void shutdown());
-  const fatal=error=>{log('error','app','uncaught_exception',{code:error?.code});permissions?.stop();void shutdown();};
+  const fatal=error=>{log('error','app','uncaught_exception',{code:error?.code});if(layoutGrid.read().stopOnError!==false)permissions?.stop();void shutdown();};
   process.once('uncaughtException',fatal);process.once('unhandledRejection',fatal);
   return {shutdown,command,snapshot};
 }

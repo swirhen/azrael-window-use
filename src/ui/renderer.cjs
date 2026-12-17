@@ -182,6 +182,10 @@
     toggle.setAttribute('role', 'switch'); toggle.setAttribute('aria-checked', String(settings.enabled)); toggle.setAttribute('aria-label', 'Azrael Window Use を有効にする');
     card.append(row('Azrael Window Use を有効にする', 'モデルによるウィンドウの観察と制御を許可します。', toggle));
     card.append(row('権限モード', ({ observe: 'ウィンドウの観察と読み取りのみ許可します。', ask: 'アプリを制御する前に承認を求めます。', full: 'アプリごとの追加承認なしで制御を許可します。' })[settings.mode], select([['observe', '観察のみ'], ['ask', '承認を求める'], ['full', 'すべて許可']], settings.mode, mode => command('setMode', { mode }), '権限モード')));
+    const stopOnError = settings.layoutGrid?.stopOnError !== false;
+    const stopOnErrorToggle = button('', () => command('setStopOnError', { enabled: !stopOnError }), 'switch');
+    stopOnErrorToggle.setAttribute('role', 'switch'); stopOnErrorToggle.setAttribute('aria-checked', String(stopOnError)); stopOnErrorToggle.setAttribute('aria-label', '異常終了時に自動停止する');
+    card.append(row('異常終了時に自動停止する', '予期しないエラーで終了したとき、安全のため停止状態にします。', stopOnErrorToggle));
     main.append(card);
     apps('ホワイトリストアプリ', '承認を求めるモードで追加承認なしに制御できるアプリです。保護されたアプリは常にブロックされます。', settings.allowedApps || [], false);
     apps('保護されたアプリ', '観察と制御を常にブロックします。', settings.protectedApps || [], true);
@@ -198,7 +202,7 @@
     title.append(node('span', `dot${connection.connected && !connection.stopped ? ' connected' : ''}`), node('span', '', connection.stopped ? '制御が停止しています' : connection.connected ? '接続済み' : '接続待機中'));
     text.append(title, node('div', 'connection', connection.clientName || 'MCP クライアントを接続して開始してください。'));
     const stop = button(connection.stopped ? '再開' : '停止', () => command(connection.stopped ? 'resume' : 'stop'), 'small');
-    stop.disabled = pending || (!connection.connected && !connection.stopped);
+    stop.disabled = pending;
     connectionCard.append(text, stop); main.append(connectionCard);
   }
   function approval() {
